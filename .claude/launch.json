@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "transcripts",
+      "runtimeExecutable": "/usr/bin/python3",
+      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "/Users/yibchen/Desktop/電子商務/Claim-runner/Cell7"],
+      "cwd": "/Users/yibchen/Desktop/電子商務/Claim-runner/Cell7",
+      "port": 8765
+    }
+  ]
+}
