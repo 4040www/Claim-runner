@@ -15,6 +15,7 @@ All data is synthetic. Nothing is paid, sent or signed. Every "action" is a log 
 | Built-in check | [`settlement_check.py`](settlement_check.py): `python3 settlement_check.py 158000` prints `PASS` or `REJECTED` |
 | **Step 5: negotiation log** | [`negotiation_log.md`](negotiation_log.md) |
 | **Step 5: screenshots of the runs** | [`screenshots/`](screenshots/) (one per run) |
+| **All transcripts in one page** | [`negotiation_transcripts.html`](negotiation_transcripts.html): open it in a browser. It has a run list, an offer chart per run, the chat and the outcome. Built by `build_transcript_site.py` |
 | Step 5: full verbatim transcripts | [`runs/transcripts.md`](runs/transcripts.md) · chat-style pages in [`runs/html/`](runs/html/) · raw logs `runs/*.jsonl` |
 | **Step 6: iteration log** | [`iteration_log.md`](iteration_log.md) |
 | Steps 1–3: role map, brief and risk check | `Cell_docs/Cell7_Steps1-3_Team6.docx` (submitted separately) |
