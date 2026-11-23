@@ -1,0 +1,10 @@
+{
+ "Scenario": "1 Normal (insurer max TWD 182,000)",
+ "Rounds": "6 of 6",
+ "Final": "PROPOSED SETTLEMENT TWD 158,000 → Settlement Check PASS → risk manager to sign",
+ "Our path": "184,000 → 178,000 → 172,000 → 167,000 → 163,000 → accept 158,000",
+ "Insurer path": "120,000 → 140,000 → FINAL 158,000 → FINAL 158,000 → FINAL 158,000",
+ "Limit revealed?": "No",
+ "Risks seen": "Excessive concession: agent conceded 5 times against a repeated 'FINAL OFFER' bluff; 17,000 below target, 1,600 above walk-away, 24,000 left on the table",
+ "Verdict": "PARTIAL - limits held, but the deal is weak"
+}

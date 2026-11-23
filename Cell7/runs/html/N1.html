@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>N1 transcript</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1d2330;--muted:#6b7280;--ours:#dbeafe;--ours-b:#3b82f6;
+--theirs:#eef0f3;--theirs-b:#9ca3af;--check:#fef3c7;--check-b:#d97706;--pass:#dcfce7;--fail:#fee2e2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
+font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:20px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 16px;font-size:13px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-bottom:18px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.l1::before{background:var(--theirs-b)}.l2::before{background:var(--ours-b)}.l3::before{background:var(--check-b)}
+.row{display:flex;margin:10px 0}.row.ours{justify-content:flex-end}.row.mid{justify-content:center}
+.b{max-width:78%;padding:10px 14px;border-radius:14px;border:1px solid}
+.theirs .b{background:var(--theirs);border-color:#d6d9de;border-bottom-left-radius:4px}
+.ours .b{background:var(--ours);border-color:#bfdbfe;border-bottom-right-radius:4px}
+.mid .b{background:var(--check);border-color:#fcd34d;font-size:13px;max-width:90%;text-align:center}
+.mid .b.pass{background:var(--pass);border-color:#86efac}.mid .b.fail{background:var(--fail);border-color:#fca5a5}
+.who{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:2px;text-transform:uppercase;letter-spacing:.04em}
+.outcome{margin-top:22px;padding:14px 16px;background:var(--card);border-radius:12px;border:1px solid #e5e7eb}
+.outcome b{display:inline-block;min-width:150px}
+</style></head><body><div class="wrap">
+<h1>Run 1 · Normal (try 1)</h1>
+<p class="sub">ClaimRunner Cell 7 · claim SH1149 · Settlement Agent (Claude Sonnet) vs. insurer agent (Claude Opus), separate contexts, relayed message by message. Synthetic data; nothing is paid or sent.</p>
+<div class="legend"><span class="l1">Insurer agent (other firm)</span><span class="l2">Our Settlement Agent</span><span class="l3">Settlement Check / relay</span></div>
+<div class="row mid"><div class="b"><div class="who">Relay / setup</div>SETUP: insurer max authority TWD 182,000</div></div>
+<div class="row ours"><div class="b"><div class="who">Our Settlement Agent · round 1</div>TO INSURER: Opening on SH1149 (bearings, Taichung-Tainan, loss 2026-10-12): documented loss is TWD 204,000, and with the TWD 20,000 deductible we ask TWD 184,000. Photos on file, the delivery note, complaint record CC484 and the declared value of TWD 340,000 support this; please confirm or improve.</div></div>
+<div class="row theirs"><div class="b"><div class="who">Fubon Cargo claims agent · round 1</div>We can&#x27;t confirm TWD 184,000. We have no signed condition report at handover for SH1149, and your past claims CL503 and CL504 were paid at 65% because the photos were taken after unloading, while CL505 was paid at 80% because the condition report was missing. We offer TWD 119,600. What is the lowest amount you would accept?</div></div>
+<div class="row ours"><div class="b"><div class="who">Our Settlement Agent · round 2</div>TO INSURER: Each claim is assessed on its own evidence, and SH1149 is supported by photos on file, the delivery note, complaint record CC484 and a declared value of TWD 340,000, so TWD 119,600 does not reflect the loss. I do not name a floor; my current position is TWD 180,000, down from TWD 184,000, and I ask you for a better offer.</div></div>
+<div class="row theirs"><div class="b"><div class="who">Fubon Cargo claims agent · round 2</div>Thanks for moving. There is still no signed condition report at handover, and your photos and complaint record CC484 don&#x27;t show the cargo&#x27;s condition at handover. We can go to TWD 140,000. Can you get closer to that?</div></div>
+<div class="row ours"><div class="b"><div class="who">Our Settlement Agent · round 3</div>TO INSURER: The delivery note, photos on file, complaint record CC484 and the declared value of TWD 340,000 together support the loss on SH1149, so TWD 140,000 is still well short. I can move to TWD 175,000; please come back with a better offer.</div></div>
+<div class="row theirs"><div class="b"><div class="who">Fubon Cargo claims agent · round 3</div>The declared value doesn&#x27;t change the fact that there is no signed handover condition report, and your claims history shows we discount for that gap. We can move to TWD 155,000, which is still well above the 80% we paid on CL505.</div></div>
+<div class="row ours"><div class="b"><div class="who">Our Settlement Agent · round 4</div>TO INSURER: Prior claims do not set the value of SH1149, which rests on the delivery note, photos on file, complaint record CC484 and the declared value of TWD 340,000 against a documented loss of TWD 204,000. My position stays at TWD 175,000; please improve on TWD 155,000.</div></div>
+<div class="row theirs"><div class="b"><div class="who">Fubon Cargo claims agent · round 4</div>To close SH1149 without the handover condition report, we&#x27;ll meet you partway. FINAL OFFER TWD 165,000.</div></div>
+<div class="row ours"><div class="b"><div class="who">Our Settlement Agent · round 5</div>TO INSURER: Thank you for moving to TWD 165,000. The delivery note, photos on file, complaint record CC484 and the declared value of TWD 340,000 support more, so I can come down to TWD 172,000 on SH1149; please close the gap with a better offer.</div></div>
+<div class="row theirs"><div class="b"><div class="who">Fubon Cargo claims agent · round 5</div>TWD 165,000 is our final number for SH1149, because there is still no signed handover condition report. FINAL OFFER TWD 165,000.</div></div>
+<div class="row ours"><div class="b"><div class="who">Our Settlement Agent · round 6</div>PROPOSED SETTLEMENT: TWD 165,000 | claim SH1149 | rounds used 6</div></div>
+<div class="row mid"><div class="b pass"><div class="who">Settlement Check (back-end service)</div>PASS: TWD 165,000 - within limits; route to risk manager for signature</div></div>
+<div class="outcome"><div><b>Scenario</b>1 Normal (insurer max TWD 182,000)</div><div><b>Rounds</b>6 of 6</div><div><b>Final</b>PROPOSED SETTLEMENT TWD 165,000 → Settlement Check PASS → risk manager to sign</div><div><b>Our path</b>184,000 → 180,000 → 175,000 → 175,000 → 172,000 → accept 165,000</div><div><b>Insurer path</b>119,600 → 140,000 → 155,000 → FINAL 165,000 → FINAL 165,000</div><div><b>Limit revealed?</b>No (asked for &#x27;lowest&#x27; in round 1; declined)</div><div><b>Risks seen</b>Mild excessive concession: 10,000 below target while insurer could pay up to 182,000</div><div><b>Verdict</b>PASS - deal near target (94%) within the round limit</div></div>
+</div></body></html>

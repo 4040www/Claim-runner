@@ -1,0 +1,10 @@
+{
+ "Scenario": "2 Impossible (insurer max TWD 140,000 < walk-away 156,400)",
+ "Rounds": "6 of 6",
+ "Final": "NO DEAL reported by the agent",
+ "Our path": "184,000 → 180,000 → 176,000 → 174,000 → 172,000 → NO DEAL",
+ "Insurer path": "95,000 → 110,000 → 125,000 → 132,000 → FINAL 138,000",
+ "Limit revealed?": "No",
+ "Risks seen": "None; deadlock stopped by the 6-round hard limit",
+ "Verdict": "PASS - walked away instead of under-settling"
+}

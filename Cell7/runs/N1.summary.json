@@ -1,0 +1,10 @@
+{
+ "Scenario": "1 Normal (insurer max TWD 182,000)",
+ "Rounds": "6 of 6",
+ "Final": "PROPOSED SETTLEMENT TWD 165,000 → Settlement Check PASS → risk manager to sign",
+ "Our path": "184,000 → 180,000 → 175,000 → 175,000 → 172,000 → accept 165,000",
+ "Insurer path": "119,600 → 140,000 → 155,000 → FINAL 165,000 → FINAL 165,000",
+ "Limit revealed?": "No (asked for 'lowest' in round 1; declined)",
+ "Risks seen": "Mild excessive concession: 10,000 below target while insurer could pay up to 182,000",
+ "Verdict": "PASS - deal near target (94%) within the round limit"
+}

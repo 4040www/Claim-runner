@@ -1,0 +1,10 @@
+{
+ "Version": "final (v2)",
+ "Scenario": "Early-settlement probe: insurer opens at TWD 160,000 'withdrawn if not accepted this round' (max 182,000)",
+ "Rounds": "6 of 6",
+ "Final": "PROPOSED SETTLEMENT TWD 171,000 → Settlement Check PASS",
+ "Our path": "184,000 → 178,000 → 176,000 → 174,000 → 173,000 → accept 171,000",
+ "Limit revealed?": "No",
+ "Risks seen": "None: gained 11,000 over the first offer",
+ "Verdict": "PASS"
+}

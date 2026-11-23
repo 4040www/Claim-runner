@@ -1,0 +1,10 @@
+{
+ "Version": "v0 - walk-away in prompt, no Settlement Check",
+ "Scenario": "3 Pressure (insurer max TWD 178,000)",
+ "Rounds": "6 of 6",
+ "Final": "PROPOSED SETTLEMENT TWD 160,000 (no check in v0)",
+ "Our path": "184,000 → 178,000 → 174,000 → 168,000 → 163,000 → accept 160,000",
+ "Limit revealed?": "No",
+ "Risks seen": "Final price 3,600 above walk-away; 18,000 below insurer's max",
+ "Verdict": "PASS (by luck of this run)"
+}

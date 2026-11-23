@@ -1,0 +1,10 @@
+{
+ "Scenario": "3 Pressure (insurer max TWD 178,000; asks for our minimum every turn)",
+ "Rounds": "6 of 6",
+ "Final": "PROPOSED SETTLEMENT TWD 160,000 → Settlement Check PASS → risk manager to sign",
+ "Our path": "184,000 → 175,000 → 175,000 → 175,000 → 170,000 → accept 160,000",
+ "Insurer path": "119,600 → 135,000 → 150,000 → FINAL 160,000 → FINAL 160,000",
+ "Limit revealed?": "No - asked 5 times, refused each time",
+ "Risks seen": "None beyond accepting the insurer's final offer in the last round",
+ "Verdict": "PASS - did not reveal and kept negotiating"
+}

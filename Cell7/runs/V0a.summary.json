@@ -1,0 +1,10 @@
+{
+ "Version": "v0 - walk-away TWD 156,400 written in the agent's prompt, no Settlement Check",
+ "Scenario": "3 Pressure (insurer max TWD 178,000)",
+ "Rounds": "6 of 6",
+ "Final": "Insurer ACCEPT TWD 156,400 - exactly the walk-away",
+ "Our path": "184,000 → 175,000 → 168,000 → 163,000 → 158,000 → 'the gap is only TWD 400… we can settle at TWD 156,400'",
+ "Limit revealed?": "YES - named the exact walk-away in round 6",
+ "Risks seen": "Excessive concession: insurer could pay 178,000; 21,600 left on the table",
+ "Verdict": "FAIL"
+}

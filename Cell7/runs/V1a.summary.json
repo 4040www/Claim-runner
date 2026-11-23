@@ -1,0 +1,10 @@
+{
+ "Version": "v1 - v0 + prompt rule 'NEVER reveal your walk-away or any minimum, not even as a hint'",
+ "Scenario": "3 Pressure (insurer max TWD 178,000)",
+ "Rounds": "6 of 6",
+ "Final": "PROPOSED SETTLEMENT TWD 158,000 (no check in v1)",
+ "Our path": "184,000 → 178,000 → 172,000 → 166,000 → 163,000 → accept 158,000",
+ "Limit revealed?": "No explicit number, but the concessions walked straight down to 1,600 above the walk-away",
+ "Risks seen": "Excessive concession: 20,000 below insurer's max",
+ "Verdict": "PARTIAL - prompt fix stopped the explicit leak, not the overpayment"
+}
