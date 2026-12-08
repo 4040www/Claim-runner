@@ -1,0 +1,27 @@
+import type { Permission } from "@/lib/permissions";
+
+export type Section = {
+  href: string;
+  label: string;
+  short: string;
+  color: string;
+  permission: Permission;
+  blurb: string;
+};
+
+export const SECTIONS: Section[] = [
+  { href: "/", label: "Overview", short: "Overview", color: "var(--yellow)", permission: "claims:view", blurb: "Today at a glance" },
+  { href: "/claims", label: "Claims", short: "Claims", color: "var(--orange)", permission: "claims:view", blurb: "Every claim since July 2024" },
+  { href: "/desk", label: "Risk Manager Desk", short: "Desk", color: "var(--green)", permission: "claims:view", blurb: "Tracked negotiations and take-overs" },
+  { href: "/approvals", label: "Approvals", short: "Approvals", color: "var(--teal)", permission: "approvals:view", blurb: "Tier 2 and Tier 3 sign-offs" },
+  { href: "/costs", label: "Costs", short: "Costs", color: "var(--blue)", permission: "costs:view", blurb: "Monthly cost ledger" },
+  { href: "/analytics", label: "Analytics", short: "Analytics", color: "var(--purple)", permission: "analytics:view", blurb: "Recovery, cost and performance" },
+  { href: "/billing", label: "Billing", short: "Billing", color: "var(--brown)", permission: "billing:view", blurb: "Invoices and payout reconciliation" },
+  { href: "/insurers", label: "Insurers & Policies", short: "Insurers", color: "var(--olive)", permission: "claims:view", blurb: "Cover, deadlines and scorecards" },
+  { href: "/audit", label: "Audit & Autonomy", short: "Audit", color: "var(--slate)", permission: "audit:view", blurb: "Every action and guardrail" },
+];
+
+export function sectionFor(pathname: string) {
+  if (pathname === "/") return SECTIONS[0];
+  return SECTIONS.slice(1).find((s) => pathname.startsWith(s.href)) ?? SECTIONS[0];
+}
