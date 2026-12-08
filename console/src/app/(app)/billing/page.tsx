@@ -2,7 +2,9 @@ import Link from "next/link";
 import clsx from "clsx";
 import { allClaims, allInvoices, insurerMap } from "@/db/queries";
 import { requirePermission } from "@/lib/session";
-import { Badge, KeyValue, PageHeader, SectionRule, Sheet, Stat } from "@/components/ui";
+import { Badge, Empty, KeyValue, PageHeader, SectionRule, Sheet, Stat } from "@/components/ui";
+import { getYear } from "@/lib/year";
+import { CURRENT_YEAR, inYear } from "@/lib/period";
 import { date, monthLabel, pct, plain, twd } from "@/lib/format";
 
 export const metadata = { title: "Billing" };
@@ -10,28 +12,41 @@ export const metadata = { title: "Billing" };
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   await requirePermission("billing:view");
   const { month } = await searchParams;
-  const invoices = allInvoices();
-  const sel = invoices.find((i) => i.month === month) ?? invoices.at(-2)!;
+  const year = await getYear();
+  const invoices = allInvoices().filter((i) => inYear(i.month, year));
+  // December of the current year is still a draft, so default to the last issued bill.
+  const sel = invoices.find((i) => i.month === month) ?? (year === CURRENT_YEAR ? invoices.at(-2) : invoices.at(-1));
   const claims = allClaims();
   const ins = insurerMap();
+  const header = (
+    <PageHeader
+      title="Billing"
+      color="var(--brown)"
+      meta={<span className="label">{year} · TWD 8,000 a month · TWD 1,200 per extra claim · 25% above the 70% baseline</span>}
+      lede="Every monthly bill, built from the Cell 8 revenue model, and every payout matched to the settlement the risk manager signed. The outcome share is charged only after money lands, and only on the part above the company's own history."
+    />
+  );
+  if (!sel) {
+    return (
+      <>
+        {header}
+        <Empty title={`No bills in ${year}`}>ClaimRunner started on 1 March 2025, so billing begins then. Pick 2025 or 2026 at the top.</Empty>
+      </>
+    );
+  }
   const landed = claims.filter((c) => c.paidDate?.startsWith(sel.month) && c.paidAmount).sort((a, b) => a.paidDate!.localeCompare(b.paidDate!));
-  const flagged = claims.filter((c) => c.paidAmount && c.payoutRatio != null && c.payoutRatio < 0.8 && c.paidDate! >= "2026-06-01");
-  const ytd = invoices.filter((i) => i.month.startsWith("2026"));
+  const flagged = claims.filter((c) => c.paidAmount && c.payoutRatio != null && c.payoutRatio < 0.8 && c.usedClaimRunner && inYear(c.paidDate, year));
+  const ytd = invoices;
 
   return (
     <>
-      <PageHeader
-        title="Billing"
-        color="var(--brown)"
-        meta={<span className="label">TWD 8,000 a month · TWD 1,200 per extra claim · 25% above the 70% baseline</span>}
-        lede="Every monthly bill, built from the Cell 8 revenue model, and every payout matched to the settlement the risk manager signed. The outcome share is charged only after money lands, and only on the part above the company's own history."
-      />
+      {header}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Billed in 2026" value={twd(ytd.reduce((s, i) => s + i.total, 0), { compact: true })} sub={`${ytd.length} bills`} />
-        <Stat label="Outcome share in 2026" value={twd(ytd.reduce((s, i) => s + i.outcomeShare, 0), { compact: true })} sub={`on ${twd(ytd.reduce((s, i) => s + i.aboveBaseline, 0), { compact: true })} above baseline`} />
+        <Stat label={`Billed in ${year}`} value={twd(ytd.reduce((s, i) => s + i.total, 0), { compact: true })} sub={`${ytd.length} bills`} />
+        <Stat label={`Outcome share in ${year}`} value={twd(ytd.reduce((s, i) => s + i.outcomeShare, 0), { compact: true })} sub={`on ${twd(ytd.reduce((s, i) => s + i.aboveBaseline, 0), { compact: true })} above baseline`} />
         <Stat label="Caps applied" value={invoices.filter((i) => i.capApplied).length} sub="Per-claim TWD 40,000 or bill TWD 60,000" />
-        <Stat label="Payouts below 80% (since Jun 2026)" value={flagged.length} sub="Reconciliation flags" />
+        <Stat label="ClaimRunner payouts below 80%" value={flagged.length} sub="Reconciliation flags" />
       </div>
 
       <div className="mt-12 grid gap-10 xl:grid-cols-[minmax(0,1.2fr)_minmax(22rem,1fr)]">

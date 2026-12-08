@@ -1,174 +1,352 @@
 import Link from "next/link";
-import { allClaims, allInvoices, getSystemState, listApprovals, recentActivity, recentScans } from "@/db/queries";
+import clsx from "clsx";
+import {
+  allClaims,
+  allCosts,
+  listApprovals,
+  openClaims,
+  recentActivity,
+} from "@/db/queries";
 import { requireUser } from "@/lib/session";
 import { can } from "@/lib/permissions";
-import { Bars, ButtonLink, Dot, PageHeader, SectionRule, Sheet, Stat } from "@/components/ui";
-import { ago, date, pct, STAGE_LABEL, STATUS_COLOR, STATUS_LABEL, TODAY, twd } from "@/lib/format";
+import { getYear } from "@/lib/year";
+import {
+  CURRENT_QUARTER,
+  CURRENT_YEAR,
+  hasData,
+  inQuarter,
+  inYear,
+  QUARTER_MONTHS,
+  QUARTERS,
+} from "@/lib/period";
+import { ButtonLink, PageHeader, SectionRule, Sheet } from "@/components/ui";
+import { PipelineBoard } from "@/components/claims/pipeline";
+import { ago, OUTCOME_COLOR, OUTCOME_LABEL, pct, twd } from "@/lib/format";
 import { ArrowUpRightIcon } from "@/components/icons";
-import type { ClaimStatus } from "@/db/schema";
+import type { Claim, ClaimOutcome } from "@/db/schema";
 
 export const metadata = { title: "Overview" };
 
-export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
+const payoutRatio = (xs: Claim[]) => {
+  const net = xs.reduce((s, c) => s + c.netClaimable, 0);
+  return net ? xs.reduce((s, c) => s + (c.paidAmount ?? 0), 0) / net : null;
+};
+const decidedIn = (c: Claim) =>
+  c.status === "completed" && c.outcome !== "withdrawn";
+
+export default async function OverviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ denied?: string }>;
+}) {
   const { denied } = await searchParams;
   const user = await requireUser();
+  const year = await getYear();
+  const isCurrent = year === CURRENT_YEAR;
   const claims = allClaims();
-  const state = await getSystemState();
+  const costs = allCosts();
+  const showCost = can(user.role, "costs:view");
   const pending = listApprovals("pending");
-  const activity = recentActivity(7);
-  const scans = recentScans(1);
-  const invoices = allInvoices();
+  const activity = recentActivity(6);
 
-  const byStatus = (s: ClaimStatus) => claims.filter((c) => c.status === s);
-  const open = claims.filter((c) => c.status !== "completed");
-  const last12 = claims.filter((c) => c.paidDate && c.paidDate >= "2025-12-01");
-  const recovered12 = last12.reduce((s, c) => s + (c.paidAmount ?? 0), 0);
+  const reported = claims.filter((c) => inYear(c.lossDate, year));
+  const paidIn = claims.filter((c) => inYear(c.paidDate, year) && c.paidAmount);
+  const decided = claims.filter(
+    (c) => decidedIn(c) && inYear(c.settledDate ?? c.paidDate, year),
+  );
+  const open = openClaims();
 
-  const months: string[] = [];
-  for (let i = 11; i >= 0; i--) {
-    const d = new Date(Date.UTC(2026, 11 - i, 1));
-    months.push(d.toISOString().slice(0, 7));
-  }
-  const recoveredByMonth = months.map((m) => claims.filter((c) => c.paidDate?.startsWith(m)).reduce((s, c) => s + (c.paidAmount ?? 0), 0));
+  const quarters = QUARTERS.map((q) => {
+    const rep = claims.filter((c) => inQuarter(c.lossDate, year, q));
+    const dec = decided.filter((c) =>
+      inQuarter(c.settledDate ?? c.paidDate, year, q),
+    );
+    const cost = costs.filter((c) => inQuarter(c.month + "-01", year, q));
+    return {
+      q,
+      reported: rep.length,
+      cr: rep.filter((c) => c.usedClaimRunner).length,
+      recovered: paidIn
+        .filter((c) => inQuarter(c.paidDate, year, q))
+        .reduce((s, c) => s + (c.paidAmount ?? 0), 0),
+      ratio: payoutRatio(dec),
+      cost: cost.length
+        ? cost.reduce(
+            (s, c) =>
+              s + c.modelCost + c.staffCost + c.toolsCost + c.paymentFees,
+            0,
+          )
+        : null,
+      current: isCurrent && q === CURRENT_QUARTER,
+      empty: !hasData(year, q),
+    };
+  });
 
-  const paidCR = claims.filter((c) => c.status === "completed" && c.usedClaimRunner && c.outcome !== "withdrawn");
-  const paidManual = claims.filter((c) => c.status === "completed" && !c.usedClaimRunner && c.outcome !== "withdrawn");
-  const ratio = (xs: typeof claims) => xs.reduce((s, c) => s + (c.paidAmount ?? 0), 0) / Math.max(1, xs.reduce((s, c) => s + c.netClaimable, 0));
-  const negotiating = claims.filter((c) => c.stage === "negotiating" || c.stage === "awaiting_signature");
-  const lastInvoice = invoices.at(-2);
-
-  const hour = 9;
-  const greeting = hour < 12 ? "Good morning" : "Good afternoon";
+  const outcomes = (
+    [
+      "paid_full",
+      "paid_short",
+      "no_deal",
+      "denied",
+      "withdrawn",
+    ] as ClaimOutcome[]
+  ).map((o) => ({ o, n: reported.filter((c) => c.outcome === o).length }));
+  const closed = outcomes.reduce((s, x) => s + x.n, 0);
 
   return (
     <>
       {denied && (
-        <p role="alert" className="mb-8 rounded-[4px] border border-orange bg-orange-soft px-4 py-3 text-sm">
-          Your role doesn&apos;t include that page. Ask an administrator if you need access.
+        <p
+          role="alert"
+          className="mb-8 rounded-[4px] border border-orange bg-orange-soft px-4 py-3 text-sm"
+        >
+          Your role doesn&apos;t include that page. Ask an administrator if you
+          need access.
         </p>
       )}
       <PageHeader
-        title="Overview"
+        title={`${year} overview`}
         color="var(--yellow)"
-        meta={<span className="label">Tuesday {date(TODAY)}</span>}
+        meta={
+          <span className="label">
+            {isCurrent ? `Today is Q${CURRENT_QUARTER}` : "Full year"}
+          </span>
+        }
         lede={
           <>
-            {greeting}, {user.name.split(" ")[0]}. {open.length} claims are open, {pending.length} need a signature, and the last nightly scan ran{" "}
-            {scans[0] ? ago(scans[0].at) : "never"}.
+            {reported.length} claims were reported in {year},{" "}
+            {reported.filter((c) => c.usedClaimRunner).length} of them handled
+            by ClaimRunner.{" "}
+            {twd(
+              paidIn.reduce((s, c) => s + (c.paidAmount ?? 0), 0),
+              { compact: true },
+            )}{" "}
+            landed in the bank at a {pct(payoutRatio(decided))} payout ratio.
           </>
         }
         actions={
           <>
-            <ButtonLink href="/approvals" variant="primary" arrow>
-              Review approvals
-            </ButtonLink>
-            <ButtonLink href="/claims?status=pending">Pending claims</ButtonLink>
+            {pending.length > 0 && (
+              <ButtonLink href="/approvals" variant="primary" arrow>
+                {pending.length} to sign
+              </ButtonLink>
+            )}
+            <ButtonLink href="/analytics">Compare years</ButtonLink>
           </>
         }
       />
 
+      <SectionRule title={`${year} by quarter`} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Open claims" value={open.length} sub={`${byStatus("pending").length} pending · ${byStatus("in_progress").length} in progress`} />
-        <Stat label="Recovered, last 12 months" value={twd(recovered12, { compact: true })} sub={`${last12.length} payouts landed`}>
-          <Bars values={recoveredByMonth} label="Recovered per month, last 12 months" />
-        </Stat>
-        <Stat
-          label="Payout ratio"
-          value={pct(ratio(paidCR))}
-          sub={
-            <>
-              with ClaimRunner · manual <span className="num font-semibold text-ink">{pct(ratio(paidManual))}</span> · baseline 70%
-            </>
-          }
-        />
-        {can(user.role, "billing:view") ? (
-        <Stat label="Last invoice" value={twd(lastInvoice?.total ?? 0, { compact: true })} sub={lastInvoice ? `${lastInvoice.month} · ${twd(lastInvoice.outcomeShare)} outcome share` : "—"} />
-        ) : (
-          <Stat label="Being negotiated" value={negotiating.length} sub="Settlement Agent sessions open" />
+        {quarters.map((q) =>
+          q.empty ? (
+            <div
+              key={q.q}
+              className="flex flex-col gap-4 rounded-[6px] border border-dashed border-rule-strong p-5 text-ink-3"
+            >
+              <div className="flex items-baseline justify-between">
+                <span className="font-sans text-2xl font-bold [font-stretch:80%]">
+                  Q{q.q}
+                </span>
+                <span className="label text-[0.62rem]">
+                  {QUARTER_MONTHS[q.q]}
+                </span>
+              </div>
+              <p className="text-sm">Before records began in July 2024.</p>
+            </div>
+          ) : (
+            <Link
+              key={q.q}
+              href={`/claims?quarter=${q.q}`}
+              className={clsx(
+                "sheet group flex flex-col gap-4 p-5 transition-colors hover:border-rule-strong",
+                q.current && "outline-2 outline-offset-2 outline-yellow",
+              )}
+            >
+              <div className="flex items-baseline justify-between">
+                <span className="font-sans text-2xl font-bold [font-stretch:80%]">
+                  Q{q.q}
+                </span>
+                <span className="label text-[0.62rem]">
+                  {q.current ? "Current quarter" : QUARTER_MONTHS[q.q]}
+                </span>
+              </div>
+              <div>
+                <div className="label text-[0.6rem]">Recovered</div>
+                <div className="num mt-1 font-sans text-[1.9rem] leading-none font-bold [font-stretch:80%]">
+                  {twd(q.recovered, { compact: true })}
+                </div>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-rule pt-3 text-sm">
+                <div>
+                  <dt className="text-[0.75rem] text-ink-2">Claims reported</dt>
+                  <dd className="num font-semibold">
+                    {q.reported}{" "}
+                    <span className="font-normal text-ink-3">
+                      · {q.cr} ClaimRunner
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[0.75rem] text-ink-2">Payout ratio</dt>
+                  <dd
+                    className={clsx(
+                      "num font-semibold",
+                      q.ratio != null && q.ratio < 0.7 && "text-red",
+                    )}
+                  >
+                    {pct(q.ratio)}
+                  </dd>
+                </div>
+                {showCost && (
+                  <div className="col-span-2">
+                    <dt className="text-[0.75rem] text-ink-2">
+                      Operating cost
+                    </dt>
+                    <dd className="num font-semibold">
+                      {q.cost == null ? (
+                        <span className="font-normal text-ink-3">
+                          Before ClaimRunner
+                        </span>
+                      ) : (
+                        twd(q.cost)
+                      )}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              <span className="label mt-auto flex items-center gap-1 text-[0.6rem] group-hover:text-ink">
+                Open Q{q.q} claims <ArrowUpRightIcon size={12} />
+              </span>
+            </Link>
+          ),
         )}
       </div>
 
-      <div className="mt-12 grid gap-10 xl:grid-cols-[1.45fr_1fr]">
-        <div className="min-w-0">
-          <SectionRule title="Waiting for a signature" action={<Link href="/approvals" className="label hover:text-ink">All approvals →</Link>} />
-          <Sheet className="divide-y divide-rule">
-            {pending.slice(0, 6).map((a) => (
-              <Link key={a.id} href={a.claimId ? `/claims/${a.claimId}` : "/approvals"} className="group flex items-center gap-4 px-5 py-4 hover:bg-paper-sunk/60">
-                <span className="label w-16 shrink-0">Tier {a.tier}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{a.title}</span>
-                  <span className="block truncate text-sm text-ink-2">{a.detail}</span>
+      {isCurrent ? (
+        <>
+          <SectionRule
+            title={`Claims in motion · ${open.length} open`}
+            className="mt-14"
+            action={
+              <span className="flex items-center gap-4 text-[0.75rem] text-ink-2">
+                <span className="flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-[2px] border border-orange" />{" "}
+                  needs a signature
                 </span>
-                <span className="num shrink-0 font-mono text-sm">{twd(a.amount)}</span>
-                <ArrowUpRightIcon size={16} className="shrink-0 text-ink-3 group-hover:text-ink" />
+                <span>days since detected</span>
+              </span>
+            }
+          />
+          <PipelineBoard claims={open} />
+        </>
+      ) : (
+        <>
+          <SectionRule
+            title={`How ${year}'s claims ended`}
+            className="mt-14"
+            action={
+              <Link
+                href="/claims?status=completed"
+                className="label hover:text-ink"
+              >
+                Completed claims →
               </Link>
-            ))}
-          </Sheet>
-
-          <SectionRule title="Claims by status" className="mt-12" action={<Link href="/claims" className="label hover:text-ink">Open claims list →</Link>} />
-          <div className="grid gap-4 md:grid-cols-3">
-            {(["pending", "in_progress", "completed"] as ClaimStatus[]).map((s) => {
-              const rows = byStatus(s);
-              const sample = rows.sort((a, b) => b.lossDate.localeCompare(a.lossDate)).slice(0, 4);
-              return (
-                <Sheet key={s} className="flex flex-col p-5">
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-2 font-semibold">
-                      <Dot color={STATUS_COLOR[s]} /> {STATUS_LABEL[s]}
-                    </span>
-                    <span className="num font-sans text-2xl font-bold [font-stretch:80%]">{rows.length}</span>
-                  </div>
-                  <ul className="mt-4 flex-1 divide-y divide-rule text-sm">
-                    {sample.map((c) => (
-                      <li key={c.id}>
-                        <Link href={`/claims/${c.id}`} className="flex items-baseline justify-between gap-3 py-2 hover:text-ink">
-                          <span className="truncate">
-                            <span className="font-mono text-[0.78rem]">{c.id}</span> <span className="text-ink-2">{STAGE_LABEL[c.stage]}</span>
-                          </span>
-                          <span className="num shrink-0 font-mono text-[0.78rem] text-ink-2">{twd(c.netClaimable, { compact: true })}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link href={`/claims?status=${s}`} className="label mt-4 hover:text-ink">
-                    View {rows.length} →
-                  </Link>
-                </Sheet>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="min-w-0">
-          <SectionRule title="Agents and checks" />
+            }
+          />
           <Sheet className="p-5">
-            <p className="font-serif text-ink-2">{state.frozen ? "Frozen. Nothing moves until the risk manager resumes." : "All systems go."}</p>
-            <ul className="mt-3 divide-y divide-rule">
-              {[
-                ["ClaimRunner", state.frozen ? "Frozen" : "Running", state.frozen ? "var(--red)" : "var(--green)", "Nightly scan, documents, filing packages"],
-                ["Settlement Agent", state.frozen ? "Frozen" : `${negotiating.length} sessions`, state.frozen ? "var(--red)" : "var(--blue)", "Negotiates inside a signed brief"],
-                ["Settlement Check", "Enforcing", "var(--green)", "Walk-away, ceiling, concession, evidence"],
-                ["Payment control", "TWD 10,000 limit", "var(--green)", "Survey fees by virtual card"],
-              ].map(([name, st, color, note]) => (
-                <li key={name} className="flex items-center gap-3 py-3">
-                  <Dot color={color} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{name}</span>
-                    <span className="block text-sm text-ink-2">{note}</span>
-                  </span>
-                  <span className="text-sm font-medium" style={{ color }}>
-                    {st}
-                  </span>
+            <div
+              className="flex h-12 overflow-hidden rounded-[4px]"
+              role="img"
+              aria-label={outcomes
+                .map((x) => `${OUTCOME_LABEL[x.o]} ${x.n}`)
+                .join(", ")}
+            >
+              {outcomes
+                .filter((x) => x.n)
+                .map((x) => (
+                  <div
+                    key={x.o}
+                    className="border-r-2 border-sheet last:border-r-0"
+                    style={{
+                      width: `${(x.n / Math.max(1, closed)) * 100}%`,
+                      background: OUTCOME_COLOR[x.o],
+                    }}
+                  />
+                ))}
+            </div>
+            <ul className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+              {outcomes.map((x) => (
+                <li key={x.o} className="flex items-center gap-2">
+                  <span
+                    className="size-2.5 rounded-[2px]"
+                    style={{ background: OUTCOME_COLOR[x.o] }}
+                  />
+                  {OUTCOME_LABEL[x.o]}{" "}
+                  <span className="num font-semibold">{x.n}</span>
                 </li>
               ))}
             </ul>
           </Sheet>
+        </>
+      )}
 
-          <SectionRule title="Recent activity" className="mt-10" action={<Link href="/audit" className="label hover:text-ink">Audit log →</Link>} />
+      <div className="mt-14 grid gap-10 xl:grid-cols-[1.3fr_1fr]">
+        <section className="min-w-0">
+          <SectionRule
+            title="Waiting for a signature"
+            action={
+              <Link href="/approvals" className="label hover:text-ink">
+                All approvals →
+              </Link>
+            }
+          />
+          <Sheet className="divide-y divide-rule">
+            {pending.slice(0, 6).map((a) => (
+              <Link
+                key={a.id}
+                href={a.claimId ? `/claims/${a.claimId}` : "/approvals"}
+                className="group flex items-center gap-4 px-5 py-4 hover:bg-paper-sunk/60"
+              >
+                <span className="label w-16 shrink-0">Tier {a.tier}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{a.title}</span>
+                  <span className="block truncate text-sm text-ink-2">
+                    {a.detail}
+                  </span>
+                </span>
+                <span className="num shrink-0 font-mono text-sm">
+                  {twd(a.amount)}
+                </span>
+                <ArrowUpRightIcon
+                  size={16}
+                  className="shrink-0 text-ink-3 group-hover:text-ink"
+                />
+              </Link>
+            ))}
+            {!pending.length && (
+              <p className="px-5 py-6 text-ink-2">Nothing to sign.</p>
+            )}
+          </Sheet>
+        </section>
+        <section className="min-w-0">
+          <SectionRule
+            title="Recent activity"
+            action={
+              <Link href="/audit" className="label hover:text-ink">
+                Audit log →
+              </Link>
+            }
+          />
           <Sheet className="divide-y divide-rule">
             {activity.map((a) => (
-              <div key={a.id} className="grid grid-cols-[1fr_auto] gap-x-4 px-5 py-3">
-                <span className="truncate font-mono text-[0.8rem] font-medium">{a.action}</span>
+              <div
+                key={a.id}
+                className="grid grid-cols-[1fr_auto] gap-x-4 px-5 py-3"
+              >
+                <span className="truncate font-mono text-[0.8rem] font-medium">
+                  {a.action}
+                </span>
                 <span className="text-sm text-ink-3">{ago(a.at)}</span>
                 <span className="col-span-2 truncate text-sm text-ink-2">
                   {a.actor} · {a.detail}
@@ -176,7 +354,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
               </div>
             ))}
           </Sheet>
-        </div>
+        </section>
       </div>
     </>
   );

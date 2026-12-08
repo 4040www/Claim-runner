@@ -2,35 +2,14 @@ import Link from "next/link";
 import clsx from "clsx";
 import { allClaims, allCosts, allInsurers, allInvoices, guardrailCounts } from "@/db/queries";
 import { requirePermission } from "@/lib/session";
-import { PageHeader, SectionRule, Sheet, Stat } from "@/components/ui";
-import { ChartCard } from "@/components/charts";
-import { monthLabel, pct, twd } from "@/lib/format";
-import type { Claim } from "@/db/schema";
+import { PageHeader, SectionRule, Sheet } from "@/components/ui";
+import { ChartCard, type Series } from "@/components/charts";
+import { pct, twd } from "@/lib/format";
+import { hasData, inQuarter, inYear, QUARTERS, YEAR_COLOR, YEAR_SPAN, YEARS } from "@/lib/period";
+import type { Claim, MonthlyCost } from "@/db/schema";
 
 export const metadata = { title: "Analytics" };
 
-const RANGES = [
-  { key: "all", label: "All (Jul 2024 →)", from: "2024-07" },
-  { key: "24m", label: "Last 24 months", from: "2025-01" },
-  { key: "12m", label: "Last 12 months", from: "2026-01" },
-  { key: "2025", label: "2025", from: "2025-01", to: "2025-12" },
-  { key: "2026", label: "2026", from: "2026-01", to: "2026-12" },
-];
-
-function monthsBetween(from: string, to: string) {
-  const out: string[] = [];
-  let [y, m] = from.split("-").map(Number);
-  const [ty, tm] = to.split("-").map(Number);
-  while (y < ty || (y === ty && m <= tm)) {
-    out.push(`${y}-${String(m).padStart(2, "0")}`);
-    if (++m > 12) {
-      m = 1;
-      y++;
-    }
-  }
-  return out;
-}
-const quarter = (d: string) => `${d.slice(0, 4)} Q${Math.ceil(Number(d.slice(5, 7)) / 3)}`;
 const median = (xs: number[]) => {
   if (!xs.length) return null;
   const s = [...xs].sort((a, b) => a - b);
@@ -40,63 +19,71 @@ const ratio = (xs: Claim[]) => {
   const net = xs.reduce((s, c) => s + c.netClaimable, 0);
   return net ? xs.reduce((s, c) => s + (c.paidAmount ?? 0), 0) / net : null;
 };
+const op = (xs: MonthlyCost[]) => xs.reduce((s, c) => s + c.modelCost + c.staffCost + c.toolsCost + c.paymentFees, 0);
+const decidedAt = (c: Claim) => c.settledDate ?? c.paidDate;
 
-export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
+export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ years?: string }> }) {
   await requirePermission("analytics:view");
-  const { range = "all" } = await searchParams;
-  const r = RANGES.find((x) => x.key === range) ?? RANGES[0];
-  const months = monthsBetween(r.from, r.to ?? "2026-12");
-  const inRange = (d: string | null) => !!d && d.slice(0, 7) >= months[0] && d.slice(0, 7) <= months.at(-1)!;
+  const sp = await searchParams;
+  const picked = (sp.years ?? YEARS.join(","))
+    .split(",")
+    .map(Number)
+    .filter((y) => (YEARS as readonly number[]).includes(y));
+  const years: number[] = picked.length ? YEARS.filter((y) => picked.includes(y)) : [...YEARS];
 
   const claims = allClaims();
-  const costs = allCosts().filter((c) => inRange(c.month + "-01"));
-  const invoices = allInvoices().filter((i) => inRange(i.month + "-01"));
+  const costs = allCosts();
+  const invoices = allInvoices();
   const insurers = allInsurers();
   const guard = guardrailCounts();
+  const decided = claims.filter((c) => c.status === "completed" && c.outcome !== "withdrawn");
 
-  const decided = claims.filter((c) => c.status === "completed" && c.outcome !== "withdrawn" && inRange(c.settledDate ?? c.paidDate));
-  const cr = decided.filter((c) => c.usedClaimRunner);
-  const manual = decided.filter((c) => !c.usedClaimRunner);
-  const landed = claims.filter((c) => inRange(c.paidDate) && c.paidAmount);
-  const recovered = landed.reduce((s, c) => s + (c.paidAmount ?? 0), 0);
-  const aboveBaseline = invoices.reduce((s, i) => s + i.aboveBaseline, 0);
-  const fees = invoices.reduce((s, i) => s + i.total, 0);
-  const opCost = costs.reduce((s, c) => s + c.modelCost + c.staffCost + c.toolsCost + c.paymentFees, 0);
-  const worked = costs.reduce((s, c) => s + c.claimsWorked, 0);
-  const dCR = median(cr.filter((c) => c.daysToSettle).map((c) => c.daysToSettle!));
-  const dMan = median(manual.filter((c) => c.daysToSettle).map((c) => c.daysToSettle!));
-
-  const volume = months.map((m) => ({
-    month: monthLabel(m, true),
-    cr: claims.filter((c) => c.lossDate.startsWith(m) && c.usedClaimRunner).length,
-    manual: claims.filter((c) => c.lossDate.startsWith(m) && !c.usedClaimRunner).length,
-  }));
-  const recoveredSeries = months.map((m) => ({
-    month: monthLabel(m, true),
-    cr: claims.filter((c) => c.paidDate?.startsWith(m) && c.usedClaimRunner).reduce((s, c) => s + (c.paidAmount ?? 0), 0),
-    manual: claims.filter((c) => c.paidDate?.startsWith(m) && !c.usedClaimRunner).reduce((s, c) => s + (c.paidAmount ?? 0), 0),
-  }));
-  const quarters = [...new Set(months.map((m) => quarter(m + "-01")))];
-  const ratioSeries = quarters.map((q) => {
-    const qs = decided.filter((c) => quarter(c.settledDate ?? c.paidDate!) === q);
-    return { q, cr: ratio(qs.filter((c) => c.usedClaimRunner)), manual: ratio(qs.filter((c) => !c.usedClaimRunner)) };
+  const summary = years.map((y) => {
+    const reported = claims.filter((c) => inYear(c.lossDate, y));
+    const dec = decided.filter((c) => inYear(decidedAt(c), y));
+    const cost = costs.filter((c) => inYear(c.month, y));
+    const inv = invoices.filter((i) => inYear(i.month, y));
+    const revenue = inv.reduce((s, i) => s + i.total, 0);
+    const opCost = op(cost);
+    const worked = cost.reduce((s, c) => s + c.claimsWorked, 0);
+    return {
+      y,
+      reported: reported.length,
+      crShare: reported.length ? reported.filter((c) => c.usedClaimRunner).length / reported.length : null,
+      recovered: claims.filter((c) => inYear(c.paidDate, y)).reduce((s, c) => s + (c.paidAmount ?? 0), 0),
+      ratio: ratio(dec),
+      crRatio: ratio(dec.filter((c) => c.usedClaimRunner)),
+      manualRatio: ratio(dec.filter((c) => !c.usedClaimRunner)),
+      days: median(dec.filter((c) => c.daysToSettle).map((c) => c.daysToSettle!)),
+      revenue: inv.length ? revenue : null,
+      opCost: cost.length ? opCost : null,
+      margin: inv.length && revenue ? (revenue - opCost) / revenue : null,
+      perClaim: worked ? opCost / worked : null,
+    };
   });
-  const daysSeries = quarters.map((q) => {
-    const qs = decided.filter((c) => c.daysToSettle && quarter(c.paidDate ?? c.settledDate!) === q);
-    return { q, cr: median(qs.filter((c) => c.usedClaimRunner).map((c) => c.daysToSettle!)), manual: median(qs.filter((c) => !c.usedClaimRunner).map((c) => c.daysToSettle!)) };
-  });
-  const econ = months
-    .filter((m) => m >= "2025-03")
-    .map((m) => {
-      const inv = invoices.find((i) => i.month === m);
-      const c = costs.find((x) => x.month === m);
-      return { month: monthLabel(m, true), revenue: inv?.total ?? 0, cost: c ? c.modelCost + c.staffCost + c.toolsCost + c.paymentFees : 0, extra: inv?.aboveBaseline ?? 0 };
-    });
-  const costMix = costs.map((c) => ({ month: monthLabel(c.month, true), staff: c.staffCost, model: c.modelCost, tools: c.toolsCost + c.paymentFees }));
-  const perClaim = costs.map((c) => ({ month: monthLabel(c.month, true), perClaim: c.claimsWorked ? (c.modelCost + c.staffCost + c.toolsCost + c.paymentFees) / c.claimsWorked : null }));
 
+  /** One row per quarter, one column per year, so the years sit side by side. */
+  const byQuarter = (f: (y: number, q: number) => number | null) =>
+    QUARTERS.map((q) => Object.fromEntries([["q", `Q${q}`], ...years.map((y) => [String(y), hasData(y, q) ? f(y, q) : null])]));
+  const series: Series[] = years.map((y) => ({ key: String(y), label: String(y), color: YEAR_COLOR[y] }));
+
+  const reportedQ = byQuarter((y, q) => claims.filter((c) => inQuarter(c.lossDate, y, q)).length);
+  const recoveredQ = byQuarter((y, q) => claims.filter((c) => inQuarter(c.paidDate, y, q)).reduce((s, c) => s + (c.paidAmount ?? 0), 0));
+  const ratioQ = byQuarter((y, q) => ratio(decided.filter((c) => inQuarter(decidedAt(c), y, q))));
+  const daysQ = byQuarter((y, q) => median(decided.filter((c) => c.daysToSettle && inQuarter(decidedAt(c), y, q)).map((c) => c.daysToSettle!)));
+  const costQ = byQuarter((y, q) => {
+    const xs = costs.filter((c) => inQuarter(c.month + "-01", y, q));
+    return xs.length ? op(xs) : null;
+  });
+  const revenueQ = byQuarter((y, q) => {
+    const xs = invoices.filter((i) => inQuarter(i.month + "-01", y, q));
+    return xs.length ? xs.reduce((s, i) => s + i.total, 0) : null;
+  });
+  const crVsManual = summary.map((s) => ({ year: String(s.y), cr: s.crRatio, manual: s.manualRatio }));
+
+  const scoped = decided.filter((c) => years.some((y) => inYear(decidedAt(c), y)));
   const insurerRows = insurers.map((i) => {
-    const xs = decided.filter((c) => c.insurerId === i.id);
+    const xs = scoped.filter((c) => c.insurerId === i.id);
     return {
       ...i,
       n: xs.length,
@@ -107,61 +94,138 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     };
   });
 
+  const toggle = (y: number) => {
+    const next = years.includes(y) ? years.filter((x) => x !== y) : [...years, y].sort();
+    return next.length === YEARS.length ? "/analytics" : `/analytics?years=${next.join(",")}`;
+  };
+
+  type Row = (typeof summary)[number];
+  const COLS: { label: string; get: (s: Row) => string; delta?: (s: Row) => number | null; good?: "up" | "down" }[] = [
+    { label: "Claims reported", get: (s) => String(s.reported) },
+    { label: "Handled by ClaimRunner", get: (s) => pct(s.crShare) },
+    { label: "Recovered", get: (s) => twd(s.recovered, { compact: true }), delta: (s) => s.recovered, good: "up" },
+    { label: "Payout ratio", get: (s) => pct(s.ratio), delta: (s) => s.ratio, good: "up" },
+    { label: "Median days to settle", get: (s) => (s.days == null ? "—" : `${s.days} d`), delta: (s) => s.days, good: "down" },
+    { label: "Bills to customer", get: (s) => (s.revenue == null ? "—" : twd(s.revenue, { compact: true })) },
+    { label: "Operating cost", get: (s) => (s.opCost == null ? "—" : twd(s.opCost, { compact: true })) },
+    { label: "Margin", get: (s) => pct(s.margin) },
+    { label: "Cost per claim", get: (s) => (s.perClaim == null ? "—" : twd(s.perClaim)) },
+  ];
+
   return (
     <>
       <PageHeader
         title="Analytics"
         color="var(--purple)"
-        meta={<span className="label">Recovery · cost · performance</span>}
-        lede="Is ClaimRunner earning its keep? Payout against the company's 70% history, what the extra recovery costs, and where the time goes. ClaimRunner started on 1 March 2025; everything before that is the manual baseline."
+        meta={<span className="label">Year against year, quarter by quarter</span>}
+        lede="Is ClaimRunner earning its keep? Each year sits beside the others by quarter. ClaimRunner started on 1 March 2025; 2024 is the manual baseline, so it has no bills or running costs."
       />
 
-      <nav aria-label="Date range" className="mb-8 flex flex-wrap items-center gap-2">
-        <span className="label mr-2">Range</span>
-        {RANGES.map((x) => (
-          <Link
-            key={x.key}
-            href={x.key === "all" ? "/analytics" : `/analytics?range=${x.key}`}
-            aria-current={x.key === r.key ? "true" : undefined}
-            className={clsx("h-9 rounded-[4px] border px-3 text-sm leading-9", x.key === r.key ? "border-rule-strong bg-sheet font-semibold" : "border-rule text-ink-2 hover:text-ink")}
-          >
-            {x.label}
-          </Link>
-        ))}
+      <nav aria-label="Years to compare" className="mb-10 flex flex-wrap items-center gap-2">
+        <span className="label mr-2 text-[0.66rem]">Compare</span>
+        {YEARS.map((y) => {
+          const on = years.includes(y);
+          const last = on && years.length === 1;
+          return (
+            <Link
+              key={y}
+              href={last ? "/analytics" : toggle(y)}
+              aria-pressed={on}
+              aria-disabled={last}
+              title={last ? "Keep at least one year" : on ? `Remove ${y}` : `Add ${y}`}
+              className={clsx(
+                "flex h-10 items-center gap-2.5 rounded-[4px] border px-4 font-mono text-[0.85rem]",
+                on ? "border-rule-strong bg-sheet font-semibold" : "border-rule text-ink-3 hover:text-ink",
+                last && "pointer-events-none",
+              )}
+            >
+              <span aria-hidden className={clsx("size-3 rounded-[2px] border", on ? "border-transparent" : "border-rule-strong")} style={on ? { background: YEAR_COLOR[y] } : undefined} />
+              {y}
+              {YEAR_SPAN[y] && <span className="font-sans text-[0.72rem] font-normal text-ink-2">{YEAR_SPAN[y]}</span>}
+            </Link>
+          );
+        })}
       </nav>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Recovered (payouts landed)" value={twd(recovered, { compact: true })} sub={`${landed.length} payouts`} />
-        <Stat label="Payout ratio" value={pct(ratio(cr))} sub={<>ClaimRunner · manual <b className="num text-ink">{pct(ratio(manual))}</b></>} />
-        <Stat label="Extra above 70% baseline" value={twd(aboveBaseline, { compact: true })} sub={<>Billed share <b className="num text-ink">{twd(invoices.reduce((s, i) => s + i.outcomeShare, 0), { compact: true })}</b></>} />
-        <Stat label="Median days to settle" value={dCR ?? "—"} sub={<>ClaimRunner · manual <b className="num text-ink">{dMan ?? "—"}</b></>} />
+      <SectionRule title="Years side by side" />
+      <Sheet className="overflow-x-auto">
+        <table className="w-full min-w-[48rem] text-sm">
+          <thead>
+            <tr className="border-b border-rule-strong">
+              <th className="label px-4 py-3 text-left text-[0.62rem] font-normal">Measure</th>
+              {summary.map((s) => (
+                <th key={s.y} className="px-4 py-3 text-right">
+                  <span className="inline-flex items-center gap-2 font-mono text-[0.85rem] font-semibold">
+                    <span aria-hidden className="size-2.5 rounded-[2px]" style={{ background: YEAR_COLOR[s.y] }} />
+                    {s.y}
+                  </span>
+                  {YEAR_SPAN[s.y] && <span className="block font-sans text-[0.7rem] font-normal text-ink-2">{YEAR_SPAN[s.y]}</span>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {COLS.map((c) => (
+              <tr key={c.label} className="border-b border-rule last:border-0">
+                <th scope="row" className="px-4 py-3 text-left font-normal text-ink-2">
+                  {c.label}
+                </th>
+                {summary.map((s, i) => {
+                  const prev = summary[i - 1];
+                  const a = c.delta && prev ? c.delta(prev) : null;
+                  const b = c.delta ? c.delta(s) : null;
+                  const change = a && b != null ? (b - a) / a : null;
+                  const better = change == null ? null : c.good === "down" ? change < 0 : change > 0;
+                  return (
+                    <td key={s.y} className="num px-4 py-3 text-right">
+                      <span className="font-semibold">{c.get(s)}</span>
+                      {change != null && Math.abs(change) >= 0.005 && (
+                        <span className={clsx("ml-2 font-mono text-[0.72rem]", better ? "text-green" : "text-red")}>
+                          {change > 0 ? "▲" : "▼"} {pct(Math.abs(change))}
+                        </span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Sheet>
+      <p className="mt-2 text-[0.8rem] text-ink-2">Arrows compare with the year to the left. 2024 holds six months, so compare its quarters, not its totals.</p>
+
+      <SectionRule title="Recovery by quarter" className="mt-12" />
+      <div className="grid gap-5 xl:grid-cols-2">
+        <ChartCard title="Recovered" note="Payouts that landed in the bank, by quarter." data={recoveredQ} xKey="q" kind="bar" series={series} />
+        <ChartCard title="Payout ratio" note="Paid ÷ net claimable on decided claims. Denied and no-deal count as zero." data={ratioQ} xKey="q" kind="line" fmt="pct" reference={{ value: 0.7, label: "BASELINE 70%" }} series={series} />
+        <ChartCard title="Claims reported" note="By loss date. Q3 is typhoon season; Q1 holds Lunar New Year." data={reportedQ} xKey="q" kind="bar" fmt="count" series={series} />
+        <ChartCard title="Median days from filing to payout" data={daysQ} xKey="q" kind="line" fmt="days" series={series} />
       </div>
 
-      <SectionRule title="Recovery" className="mt-12" />
+      <SectionRule title="Money by quarter" className="mt-12" />
       <div className="grid gap-5 xl:grid-cols-2">
-        <ChartCard title="Payout ratio by quarter" note="Paid ÷ net claimable on decided claims (denied and no-deal count as zero)." data={ratioSeries} xKey="q" kind="line" fmt="pct" reference={{ value: 0.7, label: "BASELINE 70%" }} series={[{ key: "cr", label: "ClaimRunner", color: "var(--series-1)" }, { key: "manual", label: "Manual", color: "var(--series-2)" }]} />
-        <ChartCard title="Recovered per month" note="Payouts landed in the company's bank account." data={recoveredSeries} xKey="month" kind="bar" series={[{ key: "cr", label: "ClaimRunner", color: "var(--series-1)", stack: "a" }, { key: "manual", label: "Manual", color: "var(--series-2)", stack: "a" }]} />
-        <ChartCard title="Claims per month" note="By loss date. Typhoon season (Jul–Oct) peaks; Lunar New Year dips." data={volume} xKey="month" kind="bar" fmt="count" series={[{ key: "cr", label: "ClaimRunner", color: "var(--series-1)", stack: "a" }, { key: "manual", label: "Manual", color: "var(--series-2)", stack: "a" }]} />
-        <ChartCard title="Median days from filing to payout" note="By quarter the payout landed." data={daysSeries} xKey="q" kind="line" fmt="days" series={[{ key: "cr", label: "ClaimRunner", color: "var(--series-1)" }, { key: "manual", label: "Manual", color: "var(--series-2)" }]} />
+        <ChartCard title="Operating cost" note="Model calls, staff hand-back time, tools and payment fees. Survey fees pass through and are left out." data={costQ} xKey="q" kind="bar" series={series} />
+        <ChartCard title="Bills to the customer" note="Subscription, overage and the 25% outcome share, after caps." data={revenueQ} xKey="q" kind="bar" series={series} />
       </div>
 
-      <SectionRule title="Cost and economics" className="mt-12" />
-      <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="ClaimRunner revenue (invoices)" value={twd(fees, { compact: true })} sub={`${invoices.length} monthly bills`} />
-        <Stat label="Operating cost" value={twd(opCost, { compact: true })} sub="Model, staff, tools, payment fees" />
-        <Stat label="Margin" value={pct(fees ? (fees - opCost) / fees : null)} sub={twd(fees - opCost)} />
-        <Stat label="Cost per claim worked" value={twd(worked ? opCost / worked : 0)} sub={`${worked} claims worked`} />
-      </div>
-      <div className="grid gap-5 xl:grid-cols-2">
-        <ChartCard title="Monthly bill against operating cost" note="What the customer pays ClaimRunner (Cell 8 model) and what it costs to run. Survey fees pass through at cost and are left out." data={econ} xKey="month" kind="bar" series={[{ key: "revenue", label: "Bill", color: "var(--series-1)" }, { key: "cost", label: "Operating cost", color: "var(--series-3)" }]} />
-        <ChartCard title="Customer's extra recovery against the bill" note="Payout above the 70% baseline compared with the whole monthly bill." data={econ} xKey="month" kind="bar" series={[{ key: "extra", label: "Extra recovery", color: "var(--series-4)" }, { key: "revenue", label: "Bill", color: "var(--series-1)" }]} />
-        <ChartCard title="Operating cost mix" note="Staff hand-back time dominates; model calls stay under 3%." data={costMix} xKey="month" kind="bar" series={[{ key: "staff", label: "Staff time", color: "var(--series-2)", stack: "a" }, { key: "model", label: "Model calls", color: "var(--series-5)", stack: "a" }, { key: "tools", label: "Tools and fees", color: "var(--series-4)", stack: "a" }]} />
-        <ChartCard title="Operating cost per claim worked" data={perClaim} xKey="month" kind="line" series={[{ key: "perClaim", label: "Cost per claim", color: "var(--series-3)" }]} />
-      </div>
+      <SectionRule title="ClaimRunner against manual" className="mt-12" />
+      <ChartCard
+        title="Payout ratio by year"
+        note="Same years, claims split by who handled them."
+        data={crVsManual}
+        xKey="year"
+        kind="bar"
+        fmt="pct"
+        reference={{ value: 0.7, label: "BASELINE 70%" }}
+        series={[
+          { key: "cr", label: "ClaimRunner", color: "var(--series-1)" },
+          { key: "manual", label: "Manual", color: "var(--series-2)" },
+        ]}
+      />
 
       <div className="mt-12 grid gap-10 xl:grid-cols-[1.4fr_1fr]">
         <section>
-          <SectionRule title="Insurers" action={<Link href="/insurers" className="label hover:text-ink">Scorecards →</Link>} />
+          <SectionRule title={`Insurers · ${years.join(", ")}`} action={<Link href="/insurers" className="label hover:text-ink">Scorecards →</Link>} />
           <Sheet className="overflow-x-auto">
             <table className="w-full min-w-[34rem] text-sm">
               <thead>

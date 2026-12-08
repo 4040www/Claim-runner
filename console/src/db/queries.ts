@@ -53,9 +53,15 @@ export type ClaimFilters = {
   outcome?: string;
   tier?: string;
   type?: string;
+  quarter?: string;
+  stage?: string;
 };
 
 export function listClaims(f: ClaimFilters): ClaimListItem[] {
+  return decorate(listClaimRows(f));
+}
+
+function listClaimRows(f: ClaimFilters): Claim[] {
   const where = [];
   if (f.status && f.status !== "all") where.push(eq(claims.status, f.status as Claim["status"]));
   if (f.year) where.push(like(claims.lossDate, `${f.year}-%`));
@@ -65,6 +71,13 @@ export function listClaims(f: ClaimFilters): ClaimListItem[] {
   if (f.outcome) where.push(eq(claims.outcome, f.outcome as NonNullable<Claim["outcome"]>));
   if (f.tier) where.push(eq(claims.tier, Number(f.tier)));
   if (f.type) where.push(eq(claims.lossType, f.type));
+  if (f.stage) where.push(eq(claims.stage, f.stage as Claim["stage"]));
+  if (f.year && f.quarter) {
+    const q = Number(f.quarter);
+    const from = `${f.year}-${String(q * 3 - 2).padStart(2, "0")}`;
+    const to = `${f.year}-${String(q * 3).padStart(2, "0")}-99`;
+    where.push(sql`${claims.lossDate} >= ${from} and ${claims.lossDate} <= ${to}`);
+  }
   if (f.q) {
     const q = `%${f.q}%`;
     where.push(or(like(claims.id, q), like(claims.shipmentId, q), like(claims.customer, q), like(claims.goods, q), like(claims.route, q)));
@@ -75,7 +88,12 @@ export function listClaims(f: ClaimFilters): ClaimListItem[] {
     .where(where.length ? and(...where) : undefined)
     .orderBy(desc(claims.lossDate), desc(claims.id))
     .all();
-  return decorate(rows);
+  return rows;
+}
+
+/** Every claim not yet completed, for the pipeline board. */
+export function openClaims(): ClaimListItem[] {
+  return decorate(db.select().from(claims).where(sql`${claims.status} != 'completed'`).orderBy(asc(claims.lossDate)).all());
 }
 
 function decorate(rows: Claim[]): ClaimListItem[] {
@@ -112,8 +130,13 @@ function decorate(rows: Claim[]): ClaimListItem[] {
   }));
 }
 
-export function claimCounts() {
-  const rows = db.select({ status: claims.status, n: sql<number>`count(*)` }).from(claims).groupBy(claims.status).all();
+export function claimCounts(f: ClaimFilters = {}) {
+  const rows = listClaimRows({ ...f, status: undefined }).reduce<{ status: Claim["status"]; n: number }[]>((acc, c) => {
+    const r = acc.find((x) => x.status === c.status);
+    if (r) r.n++;
+    else acc.push({ status: c.status, n: 1 });
+    return acc;
+  }, []);
   const out = { pending: 0, in_progress: 0, completed: 0, all: 0 };
   for (const r of rows) {
     out[r.status] = r.n;

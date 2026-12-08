@@ -309,7 +309,8 @@ function makeClaim(lossDate: string) {
   const shipmentId = `SH${++shipSeq}`;
   const complaintRef = lossType === "cargo" && chance(0.8) ? `CC${int(200, 999)}` : null;
 
-  const detectedDate = used ? addDays(lossDate, int(1, 2)) : addDays(lossDate, int(3, 24));
+  const detectedRaw = used ? addDays(lossDate, int(1, 2)) : addDays(lossDate, int(3, 24));
+  const detectedDate = detectedRaw > TODAY ? TODAY : detectedRaw;
   const stuckDocs = chance(lossDate >= "2026-09-01" ? 0.4 : 0.09); // originals held up, batch held (Option B), or customer slow
   const docsDays = (used ? int(5, 16) : int(10, 38)) + (stuckDocs ? int(25, 80) : 0);
   const filedDate = addDays(detectedDate, docsDays);

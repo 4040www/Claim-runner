@@ -4,8 +4,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { SearchIcon, XIcon } from "@/components/icons";
 
-const YEARS = ["2026", "2025", "2024"];
-
 export function ClaimFiltersBar({ insurers }: { insurers: { id: string; name: string }[] }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -29,7 +27,7 @@ export function ClaimFiltersBar({ insurers }: { insurers: { id: string; name: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
-  const active = ["year", "insurer", "cr", "outcome", "tier", "type", "q"].some((k) => sp.get(k));
+  const active = ["insurer", "cr", "outcome", "tier", "type", "q"].some((k) => sp.get(k));
   const select = (key: string, label: string, options: [string, string][]) => (
     <label className="grid min-w-0 gap-1.5">
       <span className="label text-[0.64rem]">{label}</span>
@@ -45,7 +43,7 @@ export function ClaimFiltersBar({ insurers }: { insurers: { id: string; name: st
   );
 
   return (
-    <div className="mt-6 grid gap-4 rounded-[6px] border border-rule bg-paper-sunk/50 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1.6fr)_repeat(6,minmax(0,1fr))_auto]" aria-busy={pending}>
+    <div className="mt-6 grid gap-4 rounded-[6px] border border-rule bg-paper-sunk/50 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1.6fr)_repeat(5,minmax(0,1fr))_auto]" aria-busy={pending}>
       <label className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
         <span className="label text-[0.64rem]">Search</span>
         <span className="relative">
@@ -53,7 +51,6 @@ export function ClaimFiltersBar({ insurers }: { insurers: { id: string; name: st
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Claim, shipment, customer, route" className="field w-full pl-9" type="search" />
         </span>
       </label>
-      {select("year", "Loss year", YEARS.map((y) => [y, y]))}
       {select("cr", "Handled by", [["yes", "ClaimRunner"], ["no", "Manual"]])}
       {select("insurer", "Insurer", insurers.map((i) => [i.id, i.name]))}
       {select("type", "Loss type", [["cargo", "Cargo"], ["fleet", "Fleet"], ["warehouse", "Warehouse"]])}
@@ -66,7 +63,7 @@ export function ClaimFiltersBar({ insurers }: { insurers: { id: string; name: st
           onClick={() => {
             setQ("");
             const p = new URLSearchParams();
-            if (sp.get("status")) p.set("status", sp.get("status")!);
+            for (const k of ["status", "quarter", "stage"]) if (sp.get(k)) p.set(k, sp.get(k)!);
             start(() => router.replace(`${pathname}?${p.toString()}`, { scroll: false }));
           }}
           className="label flex h-10 items-center gap-1.5 rounded-[4px] px-2 hover:text-ink disabled:opacity-40"
