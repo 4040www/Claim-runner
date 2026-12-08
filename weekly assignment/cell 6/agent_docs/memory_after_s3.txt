@@ -1,0 +1,18 @@
+PROFILE
+Risk team of 3 at Taiwan logistics co. Cargo, fleet & warehouse claims, 2-4 claims/wk.
+
+PREFERENCES
+Net recovery after deductible. Skip net recovery < NT$15,000. Batch requests by dept.
+Finance holds original invoices. Operations holds driver statements & operational docs.
+
+PAST DECISIONS
+2026-10-24: Chose Option B (hold and file together).
+2026-10-24: Operations confirmed SH9002 NT$90,000 record (line 109).
+2026-10-24: Risk Manager approved batch SH1014, SH1115, SH1128, SH1149, SH9001, SH9002 (TWD 1,419,000).
+2026-10-24: Risk Manager approved releasing updated document request draft to Operations.
+
+LEARNED RULES
+High-value claims over TWD 500,000 can be batched with Option B once Risk Manager approves.
+When shipment records conflict (Rule 2), wait for Operations to confirm the correct record before deciding.
+Include resolved Rule 2 claims into the active batch under highest net recovery eligible policy.
+Hold batch until all operational documents arrive before filing.

@@ -1,0 +1,5 @@
+policy_id,insurer,cover,limit_twd,deductible_twd,notify_within_days,file_within_days,required_documents,originals_required
+POL-CARGO-01,Fubon Cargo,Cargo damage in transit,5000000,20000,10,730,delivery note; condition report at handover; photos; invoice or declared value; customer complaint record,invoice
+POL-CARGO-02,Shinkong Marine,Cargo damage in transit,3000000,35000,7,730,delivery note; photos within 24h of discovery; driver statement; invoice,invoice; driver statement
+POL-FLEET-01,Cathay Transit,Vehicle damage and third party,8000000,50000,5,730,police report; repair quote; driver statement; photos,police report
+POL-WARE-01,Fubon Cargo,Warehouse stock damage,4000000,30000,14,730,stock write-off record; photos; condition report; invoice,invoice

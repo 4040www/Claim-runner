@@ -1,0 +1,7 @@
+claim_id,shipment_id,loss_date,filed_date,insurer,policy_id,claimed_twd,paid_twd,status,shortfall_reason,days_to_settle
+CL501,SH1024,2026-08-17,2026-09-11,Shinkong Marine,POL-CARGO-02,65000,42250,paid,condition report missing,63
+CL502,SH1041,2026-08-24,2026-09-07,Shinkong Marine,POL-CARGO-02,156000,101400,paid,photos taken after unloading,90
+CL503,SH1056,2026-08-31,2026-09-19,Fubon Cargo,POL-CARGO-01,85000,55250,paid,photos taken after unloading,56
+CL504,SH1062,2026-09-02,2026-09-12,Fubon Cargo,POL-CARGO-01,85000,55250,paid,photos taken after unloading,95
+CL505,SH1068,2026-09-03,2026-09-13,Fubon Cargo,POL-CARGO-01,126000,100800,paid,condition report missing,88
+CL506,SH1084,2026-09-11,2026-10-04,Shinkong Marine,POL-CARGO-02,60000,48000,paid,value evidence incomplete,48

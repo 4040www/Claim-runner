@@ -1,0 +1,18 @@
+PROFILE
+Risk team of three at a mid-size logistics company in Taiwan. Files cargo,
+fleet and warehouse claims. Hundreds of losses a year, two to four claims a week.
+
+PREFERENCES
+Wants net recovery after the deductible, not gross claimed amounts.
+Will not chase a claim whose net recovery is under NT$15,000.
+Finance holds all original invoices; ask finance, never the depot.
+Driver statements are signed by Operations; ask Operations, not finance.
+Prefers one batch of document requests per department, not one per claim.
+
+PAST DECISIONS
+2026-10-24: Chose Option B (hold and file together). Approved batch includes SH1014, SH1115, SH1128, SH1149, and SH9001. Total net recovery: TWD 1,349,000.
+2026-10-24: Held SH9002 pending Operations confirmation on conflicting records.
+
+LEARNED RULES
+High-value claims over TWD 500,000 can be batched with Option B once Risk Manager approves.
+When shipment records conflict (Rule 2), wait for Operations to confirm the correct record before deciding.
