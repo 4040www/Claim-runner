@@ -4,6 +4,8 @@ Internal operations console for ClaimRunner. Only people with an account can sig
 
 ## Run it
 
+You need Node.js 22 or newer (`node -v` to check).
+
 ```bash
 cp .env.example .env.local   # then set BETTER_AUTH_SECRET to any long random string
 npm install
