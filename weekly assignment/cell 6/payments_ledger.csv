@@ -1,0 +1,4 @@
+date,shipment_id,payee,report,amount_twd,approved_by
+2026-11-02,SH1115,SGS Taiwan,survey report,4500,automatic (Cell 6 limits)
+2026-11-04,SH1128,Intertek Taiwan,survey report,3800,automatic (Cell 6 limits)
+2026-11-06,SH1101,Registered notary,loss certificate,1500,automatic (Cell 6 limits)
