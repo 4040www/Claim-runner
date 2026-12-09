@@ -23,20 +23,20 @@ export function CostForm({ initial, nextMonth }: { initial?: MonthlyCost; nextMo
     <form action={action} className="grid gap-4" key={initial?.month ?? "new"}>
       <label className="grid gap-1.5">
         <span className="label text-[0.64rem]">Month</span>
-        <input name="month" type="month" required defaultValue={initial?.month ?? nextMonth} className="field" />
+        <input name="month" type="month" required defaultValue={initial?.month ?? nextMonth} className="field w-full" />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         {FIELDS.map((f) => (
-          <label key={f.name} className="grid content-start gap-1.5">
-            <span className="label text-[0.64rem]">{f.label}</span>
-            <input name={f.name} type="number" min="0" step={f.step ?? "1"} required defaultValue={initial ? String(initial[f.name] ?? 0) : ""} className="field num font-mono" />
+          <label key={f.name} className="grid min-w-0 content-start gap-1.5">
+            <span className="label truncate text-[0.64rem]" title={f.label}>{f.label}</span>
+            <input name={f.name} type="number" min="0" step={f.step ?? "1"} required defaultValue={initial ? String(initial[f.name] ?? 0) : ""} className="field num w-full font-mono" />
             {f.hint && <span className="text-[0.75rem] text-ink-2">{f.hint}</span>}
           </label>
         ))}
       </div>
       <label className="grid gap-1.5">
         <span className="label text-[0.64rem]">Note</span>
-        <input name="notes" defaultValue={initial?.notes ?? ""} className="field" placeholder="Anything unusual this month" />
+        <input name="notes" defaultValue={initial?.notes ?? ""} className="field w-full" placeholder="Anything unusual this month" />
       </label>
       <p className="text-[0.8rem] text-ink-2">Model cost is computed from tokens at Claude list prices (Haiku USD 0.10 / 0.50, Sonnet USD 2 / 10 per 1M), × 3 for retries and Check passes, at TWD 32 per USD.</p>
       {state.error && (

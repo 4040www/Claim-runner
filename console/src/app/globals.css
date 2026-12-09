@@ -210,6 +210,8 @@ textarea {
     font-size: 0.9rem;
     color: var(--ink);
     min-height: 2.5rem;
+    min-width: 0;
+    max-width: 100%;
   }
   .field::placeholder {
     color: var(--ink-3);
