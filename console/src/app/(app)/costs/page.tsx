@@ -65,7 +65,6 @@ export default async function CostsPage({
         meta={
           <span className="label">Recorded every month since March 2025</span>
         }
-        lede="What it costs to run ClaimRunner for this customer: model calls, staff hand-back time, tools and payment fees. Survey fees pass through at cost and are tracked separately."
         actions={
           <ButtonLink href="/costs/export.csv" prefetch={false}>
             <DownloadIcon size={16} /> Export CSV

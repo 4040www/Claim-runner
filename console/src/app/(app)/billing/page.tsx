@@ -23,7 +23,6 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       title="Billing"
       color="var(--brown)"
       meta={<span className="label">{year} · TWD 8,000 a month · TWD 1,200 per extra claim · 25% above the 70% baseline</span>}
-      lede="Every monthly bill, built from the Cell 8 revenue model, and every payout matched to the settlement the risk manager signed. The outcome share is charged only after money lands, and only on the part above the company's own history."
     />
   );
   if (!sel) {

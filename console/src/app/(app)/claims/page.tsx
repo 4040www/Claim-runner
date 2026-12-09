@@ -63,7 +63,6 @@ export default async function ClaimsPage({ searchParams }: { searchParams: Promi
         title="Claims"
         color="var(--orange)"
         meta={<span className="label">{stage ? `Stage: ${STAGE_LABEL[stage]}` : quarter ? `${year} · Q${quarter}` : `${year} · full year`}</span>}
-        lede="Every loss the company claimed, whether ClaimRunner handled it or staff filed it by hand. Hover a row for the short story; open it for documents, timeline and the negotiation."
       />
 
       {stage ? (

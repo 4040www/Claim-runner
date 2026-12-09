@@ -19,7 +19,6 @@ export default async function InsurersPage() {
         title="Insurers & Policies"
         color="var(--olive)"
         meta={<span className="label">{policies.length} policies · {insurers.length} insurers</span>}
-        lede="What each policy covers, its deductible and deadlines, the documents it needs, and how each insurer has actually paid."
       />
 
       <SectionRule title="Insurer scorecards" />

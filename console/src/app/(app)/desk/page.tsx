@@ -41,7 +41,6 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
         title="Risk Manager Desk"
         color="var(--green)"
         meta={<span className="label">{tracked.length} tracked · {tracked.filter((t) => t.takeover).length} under your control</span>}
-        lede="Agent conversations stay out of sight until you track a claim. Track one to follow it round by round, take it over from the Settlement Agent, write to the insurer yourself, and sign when it is ready."
       />
 
       <div className="grid gap-8 xl:grid-cols-[22rem_minmax(0,1fr)]">

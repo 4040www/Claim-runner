@@ -2,9 +2,9 @@ import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { getSystemState, pendingApprovalCount } from "@/db/queries";
 import { can, ROLE_LABEL } from "@/lib/permissions";
-import { SECTIONS } from "@/lib/nav";
+import { GROUP_LABEL, SECTIONS, type NavGroup } from "@/lib/nav";
 import { getYear } from "@/lib/year";
-import { SectionNav } from "@/components/shell/nav";
+import { AgentLink, SectionNav } from "@/components/shell/nav";
 import { YearPicker } from "@/components/shell/year-picker";
 import { FreezeControl } from "@/components/shell/freeze";
 import { UserMenu } from "@/components/shell/user-menu";
@@ -16,12 +16,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const state = await getSystemState();
   const approvals = pendingApprovalCount();
   const year = await getYear();
-  const sections = SECTIONS.filter((s) => can(user.role, s.permission)).map(({ href, short, color }) => ({
-    href,
-    short,
-    color,
-    count: href === "/approvals" ? approvals : undefined,
-  }));
+  const visible = SECTIONS.filter((s) => can(user.role, s.permission));
+  const groups = (Object.keys(GROUP_LABEL) as NavGroup[])
+    .map((key) => ({
+      key,
+      label: GROUP_LABEL[key],
+      sections: visible
+        .filter((s) => s.group === key)
+        .map(({ href, short, color }) => ({ href, short, color, count: href === "/approvals" ? approvals : undefined })),
+    }))
+    .filter((g) => g.sections.length);
 
   return (
     <div className="mx-auto min-h-dvh max-w-[110rem]">
@@ -37,11 +41,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
           <YearPicker year={year} />
           <div className="ml-auto flex items-center gap-3">
+            {can(user.role, "agent:run") && <AgentLink />}
             {can(user.role, "killswitch") && <FreezeControl frozen={state.frozen} />}
             <UserMenu name={user.name} role={ROLE_LABEL[user.role]} email={user.email} isAdmin={can(user.role, "users:manage")} />
           </div>
         </div>
-        <SectionNav sections={sections} />
+        <SectionNav groups={groups} />
       </header>
 
       {state.frozen && (

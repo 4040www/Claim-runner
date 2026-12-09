@@ -28,7 +28,6 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         title="Audit & Autonomy"
         color="var(--slate)"
         meta={<span className="label">{total.toLocaleString("en-US")} entries</span>}
-        lede="Every action an agent, a check or a person took, and how much room each agent has earned. Both agents run at A.3: they act between hand-back points, and the risk manager signs every filing and settlement."
       />
 
       <div className="grid gap-5 lg:grid-cols-2">

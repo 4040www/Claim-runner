@@ -33,7 +33,6 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
         title="Approvals"
         color="var(--teal)"
         meta={<span className="label">Tier 2 and Tier 3 · claim ID + amount + “approve”</span>}
-        lede="ClaimRunner and the Settlement Agent stop here. Filing, accepting a settlement, high-value claims, conflicting records and payments over TWD 10,000 all wait for the risk manager. An approval covers only the claim and amount it names."
       />
 
       <div className="mb-8 flex gap-2" role="tablist" aria-label="Approvals view">

@@ -28,7 +28,6 @@ export default async function UsersPage() {
         title="Users and access"
         color="var(--slate)"
         meta={<span className="label">Administrators only</span>}
-        lede="Only people with an account here can open the console. Sign-up is closed; an administrator creates each account and picks its role."
       />
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <section className="min-w-0">

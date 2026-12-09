@@ -112,18 +112,6 @@ export default async function OverviewPage({
             {isCurrent ? `Today is Q${CURRENT_QUARTER}` : "Full year"}
           </span>
         }
-        lede={
-          <>
-            {reported.length} claims were reported in {year},{" "}
-            {reported.filter((c) => c.usedClaimRunner).length} of them handled
-            by ClaimRunner.{" "}
-            {twd(
-              paidIn.reduce((s, c) => s + (c.paidAmount ?? 0), 0),
-              { compact: true },
-            )}{" "}
-            landed in the bank at a {pct(payoutRatio(decided))} payout ratio.
-          </>
-        }
         actions={
           <>
             {pending.length > 0 && (

@@ -118,7 +118,6 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         title="Analytics"
         color="var(--purple)"
         meta={<span className="label">Year against year, quarter by quarter</span>}
-        lede="Is ClaimRunner earning its keep? Each year sits beside the others by quarter. ClaimRunner started on 1 March 2025; 2024 is the manual baseline, so it has no bills or running costs."
       />
 
       <nav aria-label="Years to compare" className="mb-10 flex flex-wrap items-center gap-2">

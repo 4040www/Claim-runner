@@ -105,10 +105,10 @@ export function ClaimRunnerBadge({ used }: { used: boolean }) {
 export function SectionRule({ title, action, className, id }: { title: string; action?: ReactNode; className?: string; id?: string }) {
   return (
     <div className={clsx("mb-4 flex items-center gap-4", className)}>
-      <h2 id={id} className="label shrink-0 text-ink">
+      <h2 id={id} className="label min-w-0 truncate text-ink">
         {title}
       </h2>
-      <div className="h-px flex-1 bg-rule-strong/60" />
+      <div className="h-px min-w-6 flex-1 bg-rule-strong/60" />
       {action}
     </div>
   );
@@ -122,7 +122,7 @@ export function Sheet({ children, className, ...rest }: ComponentProps<"section"
   );
 }
 
-export function PageHeader({ title, lede, color, actions, meta }: { title: string; lede?: ReactNode; color: string; actions?: ReactNode; meta?: ReactNode }) {
+export function PageHeader({ title, color, actions, meta }: { title: string; color: string; actions?: ReactNode; meta?: ReactNode }) {
   return (
     <header className="mb-10 grid gap-6 border-b border-rule-strong pb-8 lg:grid-cols-[1fr_auto] lg:items-end">
       <div className="min-w-0">
@@ -131,7 +131,6 @@ export function PageHeader({ title, lede, color, actions, meta }: { title: strin
           {meta}
         </div>
         <h1 className="display text-[clamp(2.6rem,6vw,4.75rem)] text-ink">{title}</h1>
-        {lede && <p className="mt-4 max-w-[62ch] font-serif text-[1.15rem] leading-relaxed text-ink-2">{lede}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
     </header>
